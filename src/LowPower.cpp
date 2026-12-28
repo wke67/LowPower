@@ -81,9 +81,9 @@ LowPowerClass::LowPowerClass(uint8_t mode) {
     return;
   }
   // set up RTC period
-  while (RTC.STATUS && RTC_PERBUSY_bm);
+  while (RTC.STATUS & RTC_PERBUSY_bm);
   RTC.PER = RTC_MAX;
-  while (RTC.STATUS && RTC_CNTBUSY_bm);
+  while (RTC.STATUS & RTC_CNTBUSY_bm);
   RTC.CNT = 0;
   timer_overflow_count = 0;
 
@@ -178,13 +178,13 @@ uint8_t LowPowerClass::status() {
 void LowPowerClass::sleep(unsigned long dly) {
   volatile unsigned int cntr, cnt;
 
-  dly = dly + (dly >> 6) + (dly >> 7) + (dly >> 11) + (dly >> 14); // ms -> 1024Hz
+  dly = dly + (dly >> 5) - (dly >> 7) + ((dly+1024) >> 11) + ((dly+8192) >> 14); // ms -> 1024Hz
   do {
     cnt = (dly > RTC_MAX) ? RTC_MAX : dly;
     dly =  dly - cnt;
-    while (RTC.STATUS && RTC_CNTBUSY_bm); // wait for RTC.CNT sync
+    while (RTC.STATUS & RTC_CNTBUSY_bm); // wait for RTC.CNT sync
     cntr = RTC.CNT;
-    while (RTC.STATUS && RTC_CMPBUSY_bm); // wait for RTC.CNT sync
+    while (RTC.STATUS & RTC_CMPBUSY_bm); // wait for RTC.CNT sync
     RTC.CMP = (cntr + cnt - 1) & RTC_MAX;
     RTC.INTCTRL |= RTC_CMP_bm; //enable CMP Interrupt RTC_CMP
 
@@ -195,7 +195,7 @@ void LowPowerClass::sleep(unsigned long dly) {
       sleep_cpu();
     }
     sleep_disable();
-    while (RTC.STATUS && RTC_CNTBUSY_bm) {};   // required for millis() to work!
+    while (RTC.STATUS & RTC_CNTBUSY_bm) {};   // required for millis() to work!
 
     RTC.INTCTRL &= ~RTC_CMP_bm;
   } while (dly);
