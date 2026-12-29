@@ -20,6 +20,8 @@ void setup() {
   PORTMUX.EVSYSROUTEA = 1;                        //route to PA7
   EVSYS.USEREVSYSEVOUTA = EVSYS_USER_CHANNEL0_gc;
 
+// Pin PA6
+  pinMode(PIN_PA6, OUTPUT);
 
   Serial.begin(115200);
 #ifdef MILLIS_USE_TIMERRTC
@@ -36,13 +38,16 @@ void setup() {
   Serial.flush();
   LP.restart_millis();
   Serial.printf("time: %ld\n", LP.millis());
-  Serial.flush(); // flush Serial before sleep()
+  Serial.flush();     // flush Serial before sleep()
 }
 
 void loop() {
-  for( uint8_t i=0; i<7; i++ )
+  LP.sleep(124);      // compensate printf execution time
+  PORTA.IN |= 0x40;
+  for( uint8_t i=0; i<7; i++ ) {
     LP.sleep(125);
-  LP.sleep(124);
+    PORTA.IN |= 0x40;
+  }
   Serial.printf("time: %ld\n", LP.millis());
   Serial.flush();
 }
