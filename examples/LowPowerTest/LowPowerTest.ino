@@ -2,12 +2,18 @@
  * LowPower Test
  */
 
+#undef Serial
+#define Serial Serial0
+
 #include <LowPower.h>
 
-#define  LPCLOCK LOWPOWER_XTAL
+#define  LPCLOCK LOWPOWER_INT
 LowPowerClass LP(LPCLOCK);
 
 void setup() {
+  Serial.swap(0);         // switch to pins PA0, PA1
+  Serial.begin(115200);
+  Serial.print("start");
 
 // RTC Timing on PIN PA7
   RTC.PITCTRLA = RTC_PITEN_bm;                    //set up PIT 1kHz
@@ -15,7 +21,11 @@ void setup() {
   EVSYS.CHANNEL0 = EVSYS_CHANNEL0_RTC_PIT_DIV1024_gc;
   #else
   RTC.PITEVGENCTRLA = RTC_EVGEN0SEL_DIV1024_gc;
+  #if defined(ARDUINO_avrdu)
+  EVSYS.CHANNEL0 = EVSYS_CHANNEL_RTC_EVGEN0_gc;
+  #else
   EVSYS.CHANNEL0 = EVSYS_CHANNEL_RTC_PITEV0_gc;
+  #endif
   #endif
   PORTMUX.EVSYSROUTEA = 1;                        //route to PA7
   EVSYS.USEREVSYSEVOUTA = EVSYS_USER_CHANNEL0_gc;
@@ -23,7 +33,6 @@ void setup() {
 // Pin PA6
   pinMode(PIN_PA6, OUTPUT);
 
-  Serial.begin(115200);
 #ifdef MILLIS_USE_TIMERRTC
   Serial.printf("MILLIS_USE_TIMERRTC MCLKSTATUS = 0x%2.2x\n", LP.status() );
 #else
